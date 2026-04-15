@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>工事写真 工程マーカー</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: #f5f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  header {
+    background: #fff;
+    border-bottom: 0.5px solid #ddd;
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { font-size: 16px; font-weight: 500; }
+  header span { font-size: 12px; color: #888; }
+
+  .section { padding: 20px 20px 0; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: #888;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    height: 44px;
+    border: 0.5px solid #ccc;
+    border-radius: 10px;
+    padding: 0 14px;
+    font-size: 15px;
+    background: #fff;
+    color: #1a1a1a;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  input[type="text"] { background-image: none; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .koute-btn {
+    background: #fff;
+    border: 0.5px solid #ddd;
+    border-radius: 12px;
+    padding: 14px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1a1a1a;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    line-height: 1.4;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .koute-btn:active { background: #f0f0f0; }
+  .koute-btn.selected {
+    background: #e8f4e8;
+    border-color: #4a9a5a;
+    color: #2a6a3a;
+  }
+
+  .btn-primary {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 20px 20px 0;
+    height: 52px;
+    background: #2a6a3a;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-primary:active { background: #1e5230; }
+  .btn-primary:disabled { background: #bbb; cursor: default; }
+
+  .btn-secondary {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 10px 20px 0;
+    height: 44px;
+    background: #fff;
+    color: #555;
+    border: 0.5px solid #ccc;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1a1a1a;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+    z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .manage-area {
+    background: #fff;
+    border: 0.5px solid #ddd;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 0;
+  }
+  .manage-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 0.5px solid #f0f0f0;
+    font-size: 14px;
+    gap: 10px;
+  }
+  .manage-row:last-child { border-bottom: none; }
+  .manage-row span { flex: 1; }
+  .del-btn {
+    width: 28px; height: 28px;
+    border: none; background: none;
+    color: #cc4444; font-size: 18px;
+    cursor: pointer; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .add-row {
+    display: flex; gap: 8px;
+    padding: 10px 14px;
+    background: #fafaf8;
+  }
+  .add-row input { flex: 1; height: 36px; font-size: 14px; }
+  .add-btn {
+    height: 36px; padding: 0 14px;
+    background: #2a6a3a; color: #fff;
+    border: none; border-radius: 8px;
+    font-size: 14px; cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tab-bar {
+    display: flex;
+    border-bottom: 0.5px solid #ddd;
+    background: #fff;
+    margin-bottom: 0;
+  }
+  .tab {
+    flex: 1; padding: 12px;
+    text-align: center; font-size: 13px;
+    color: #888; cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s;
+  }
+  .tab.active { color: #2a6a3a; border-bottom-color: #2a6a3a; font-weight: 500; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .history-item {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    border: 0.5px solid #eee;
+  }
+  .history-item .genba { font-weight: 500; font-size: 14px; }
+  .history-item .koute { color: #2a6a3a; font-size: 13px; margin-top: 2px; }
+  .history-item .time { color: #aaa; font-size: 11px; margin-top: 4px; }
+  .empty { color: #aaa; font-size: 14px; text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>工事写真 工程マーカー</h1>
+  <span id="now-date"></span>
+</header>
+
+<div class="tab-bar">
+  <div class="tab active" onclick="switchTab('main')">マーカー生成</div>
+  <div class="tab" onclick="switchTab('history')">履歴</div>
+  <div class="tab" onclick="switchTab('manage')">管理</div>
+</div>
+
+<!-- ===== メインページ ===== -->
+<div id="page-main" class="page active">
+  <div class="section" style="margin-top:16px;">
+    <div class="section-label">現場名</div>
+    <select id="genba-select" onchange="saveState()">
+      <option value="">現場を選択してください</option>
+    </select>
+  </div>
+
+  <div class="section" style="margin-top:16px;">
+    <div class="section-label">工程を選択</div>
+    <div class="grid" id="koute-grid"></div>
+  </div>
+
+  <button class="btn-primary" id="dl-btn" onclick="generateMarker()" disabled>
+    マーカーファイルを生成
+  </button>
+  <button class="btn-secondary" onclick="clearSelection()">選択をリセット</button>
+</div>
+
+<!-- ===== 履歴ページ ===== -->
+<div id="page-history" class="page">
+  <div class="section" style="margin-top:16px;">
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<!-- ===== 管理ページ ===== -->
+<div id="page-manage" class="page">
+  <div class="section" style="margin-top:16px;">
+    <div class="section-label">現場名の管理</div>
+    <div class="manage-area" id="genba-list"></div>
+    <div class="manage-area" style="margin-top:0; border-top:none;">
+      <div class="add-row">
+        <input type="text" id="new-genba" placeholder="現場名を追加" maxlength="30">
+        <button class="add-btn" onclick="addGenba()">追加</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:20px;">
+    <div class="section-label">工程名の管理</div>
+    <div class="manage-area" id="koute-list"></div>
+    <div class="manage-area" style="margin-top:0; border-top:none;">
+      <div class="add-row">
+        <input type="text" id="new-koute" placeholder="工程名を追加" maxlength="20">
+        <button class="add-btn" onclick="addKoute()">追加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_GENBA = ["山田邸新築工事","佐藤邸リフォーム","田中アパート新築"];
+const DEFAULT_KOUTE = [
+  "01_敷地調査","02_地鎮祭","03_遣り方・根伐",
+  "04_基礎工事","05_上棟","06_屋根・防水工事",
+  "07_外装工事","08_木工事","09_内装工事",
+  "10_設備工事","11_完成・引渡"
+];
+
+let state = {
+  genbaList: [],
+  kouteList: [],
+  selectedGenba: "",
+  selectedKoute: "",
+  history: []
+};
+
+function load() {
+  const saved = localStorage.getItem("kojiMarkerState");
+  if (saved) {
+    try { state = { ...state, ...JSON.parse(saved) }; } catch(e) {}
+  }
+  if (!state.genbaList.length) state.genbaList = [...DEFAULT_GENBA];
+  if (!state.kouteList.length) state.kouteList = [...DEFAULT_KOUTE];
+}
+
+function save() {
+  localStorage.setItem("kojiMarkerState", JSON.stringify(state));
+}
+
+function saveState() {
+  state.selectedGenba = document.getElementById("genba-select").value;
+  updateDlBtn();
+  save();
+}
+
+function updateDlBtn() {
+  document.getElementById("dl-btn").disabled =
+    !(state.selectedGenba && state.selectedKoute);
+}
+
+function renderGenbaSelect() {
+  const sel = document.getElementById("genba-select");
+  sel.innerHTML = '<option value="">現場を選択してください</option>';
+  state.genbaList.forEach(g => {
+    const o = document.createElement("option");
+    o.value = g; o.textContent = g;
+    if (g === state.selectedGenba) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function renderKouteGrid() {
+  const grid = document.getElementById("koute-grid");
+  grid.innerHTML = "";
+  state.kouteList.forEach(k => {
+    const btn = document.createElement("button");
+    btn.className = "koute-btn" + (k === state.selectedKoute ? " selected" : "");
+    btn.textContent = k.replace(/^\d+_/, "");
+    btn.onclick = () => selectKoute(k);
+    grid.appendChild(btn);
+  });
+}
+
+function selectKoute(k) {
+  state.selectedKoute = k;
+  save();
+  renderKouteGrid();
+  updateDlBtn();
+}
+
+function clearSelection() {
+  state.selectedKoute = "";
+  save();
+  renderKouteGrid();
+  updateDlBtn();
+}
+
+function pad2(n) { return String(n).padStart(2,"0"); }
+
+function generateMarker() {
+  const now = new Date();
+  const ts = `${now.getFullYear()}${pad2(now.getMonth()+1)}${pad2(now.getDate())}_${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+  const filename = `KOUTE_${state.selectedKoute}_${ts}.txt`;
+  const content  = `工程マーカー\n現場: ${state.selectedGenba}\n工程: ${state.selectedKoute}\n生成日時: ${now.toLocaleString("ja-JP")}`;
+
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+
+  // 履歴に追加
+  state.history.unshift({
+    genba: state.selectedGenba,
+    koute: state.selectedKoute,
+    filename,
+    time: now.toLocaleString("ja-JP")
+  });
+  if (state.history.length > 50) state.history.pop();
+  save();
+
+  showToast("マーカーを生成しました");
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab").forEach((el,i) => {
+    el.classList.toggle("active", ["main","history","manage"][i] === tab);
+  });
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  document.getElementById("page-"+tab).classList.add("active");
+  if (tab === "history") renderHistory();
+  if (tab === "manage")  renderManage();
+}
+
+function renderHistory() {
+  const el = document.getElementById("history-list");
+  if (!state.history.length) {
+    el.innerHTML = '<div class="empty">まだ履歴がありません</div>'; return;
+  }
+  el.innerHTML = state.history.map(h => `
+    <div class="history-item">
+      <div class="genba">${h.genba}</div>
+      <div class="koute">${h.koute.replace(/^\d+_/,"")}</div>
+      <div class="time">${h.time}</div>
+    </div>`).join("");
+}
+
+function renderManage() {
+  // 現場リスト
+  document.getElementById("genba-list").innerHTML =
+    state.genbaList.map((g,i) => `
+      <div class="manage-row">
+        <span>${g}</span>
+        <button class="del-btn" onclick="delGenba(${i})">×</button>
+      </div>`).join("");
+
+  // 工程リスト
+  document.getElementById("koute-list").innerHTML =
+    state.kouteList.map((k,i) => `
+      <div class="manage-row">
+        <span>${k}</span>
+        <button class="del-btn" onclick="delKoute(${i})">×</button>
+      </div>`).join("");
+}
+
+function addGenba() {
+  const v = document.getElementById("new-genba").value.trim();
+  if (!v) return;
+  state.genbaList.push(v);
+  document.getElementById("new-genba").value = "";
+  save(); renderGenbaSelect(); renderManage();
+  showToast("現場を追加しました");
+}
+
+function addKoute() {
+  const v = document.getElementById("new-koute").value.trim();
+  if (!v) return;
+  state.kouteList.push(v);
+  document.getElementById("new-koute").value = "";
+  save(); renderKouteGrid(); renderManage();
+  showToast("工程を追加しました");
+}
+
+function delGenba(i) {
+  if (!confirm(`「${state.genbaList[i]}」を削除しますか？`)) return;
+  state.genbaList.splice(i,1);
+  save(); renderGenbaSelect(); renderManage();
+}
+
+function delKoute(i) {
+  if (!confirm(`「${state.kouteList[i]}」を削除しますか？`)) return;
+  state.kouteList.splice(i,1);
+  save(); renderKouteGrid(); renderManage();
+}
+
+// 現在日時
+function updateClock() {
+  const now = new Date();
+  document.getElementById("now-date").textContent =
+    `${now.getMonth()+1}/${now.getDate()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+}
+
+load();
+renderGenbaSelect();
+renderKouteGrid();
+updateDlBtn();
+updateClock();
+setInterval(updateClock, 10000);
+</script>
+</body>
+</html>
